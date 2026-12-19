@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Player</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.css">
+<style>
+  html,body{margin:0;height:100%;background:#000}
+  .plyr{height:100vh}
+  #msg{color:#ccc;font:16px system-ui;padding:2rem;text-align:center}
+</style>
+</head>
+<body>
+<video id="player" playsinline controls></video>
+<script src="https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.polyfilled.min.js"></script>
+<script>
+(async () => {
+  const id = new URLSearchParams(location.search).get("id");
+  if (!id) return document.body.innerHTML = '<p id="msg">Use /?id=GOOGLE_DRIVE_FILE_ID</p>';
+
+  const res = await fetch(`/video?id=${encodeURIComponent(id)}&info=1`);
+  if (!res.ok) return document.body.innerHTML = `<p id="msg">${await res.text()}</p>`;
+  const info = await res.json();
+
+  const sources = info.qualities.map(q => ({ src: q.src, type: q.mime, size: q.height }));
+  const sizes = sources.map(s => s.size);
+
+  const player = new Plyr("#player", {
+    quality: { default: sizes.includes(720) ? 720 : sizes[0], options: sizes },
+    settings: ["quality", "speed"],
+    title: info.title,
+  });
+  player.source = { type: "video", title: info.title, sources };
+})();
+</script>
+</body>
+</html>
